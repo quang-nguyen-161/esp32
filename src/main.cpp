@@ -96,11 +96,40 @@ void setup() {
     local_password = server.arg("password");
     Serial.println(local_ssid);
     Serial.println(local_password);
+   // server.send(200, "text/html", "<h1>Connecting to " + local_ssid + "</h1><p>Please wait...</p>");
+    int check = 0;
+    while ((WiFi.status() != WL_CONNECTED) && (check <30)) {
+      WiFi.begin(local_ssid.c_str(), local_password.c_str());
+      Serial.println("Connecting to WiFi...");
+      delay(1000);
+      check ++;
+      if (WiFi.status() == WL_CONNECTED) break;
+    }
+    if (check <30)
+    {
+    Serial.println("Connected to WiFi!");
+    Serial.print("IP address: ");
+    Serial.println(WiFi.localIP());
+    server.sendHeader("Location", "/status", true);
+    server.send(302, "text/plain", "");
+    }
+    else Serial.println("Cant connect to WiFi");
   });
+
+server.on("/status", HTTP_GET, []() {
+    if (WiFi.status() == WL_CONNECTED) {
+      server.send(200, "text/html", "Connected! IP: " + WiFi.localIP().toString());
+    } else {
+    server.sendHeader("Location", "/", true);
+    server.send(302, "text/plain", "");
+    }
+  });
+  
 
   
   server.begin();
 }
+
 
 void loop() {
   server.handleClient();
